@@ -18,6 +18,49 @@ test.describe('Open roles listing', () => {
         await expect(page.getByTestId('role-card')).toHaveCount(expectedRoleCount);
     });
 
+    test('filters roles by department and location, including combined selections', async ({ page }) => {
+        await page.goto('/');
+        const departmentFilter = page.getByTestId('department-filter');
+        const locationFilter = page.getByTestId('location-filter');
+        const visibleCards = page.locator('[data-testid="role-card"]:visible');
+
+        await departmentFilter.selectOption('Finance');
+        await expect(visibleCards).toHaveCount(2);
+
+        await departmentFilter.selectOption([]);
+        await locationFilter.selectOption('Woodinville, WA, USA');
+        await expect(visibleCards).toHaveCount(3);
+
+        await departmentFilter.selectOption('Finance');
+        await expect(visibleCards).toHaveCount(1);
+        await expect(
+            visibleCards.filter({
+                has: page.getByRole('heading', { name: 'Financial Analyst', exact: true }),
+            }),
+        ).toBeVisible();
+    });
+
+    test('matches multiple values within each filter, shows no matches, and resets', async ({ page }) => {
+        await page.goto('/');
+        const departmentFilter = page.getByTestId('department-filter');
+        const locationFilter = page.getByTestId('location-filter');
+        const visibleCards = page.locator('[data-testid="role-card"]:visible');
+        const emptyState = page.getByTestId('filtered-empty-state');
+
+        await departmentFilter.selectOption(['Technology', 'Security']);
+        await locationFilter.selectOption(['Remote (US & Canada)', 'Mumbai, India']);
+        await expect(visibleCards).toHaveCount(3);
+        await expect(emptyState).toBeHidden();
+
+        await departmentFilter.selectOption('Finance');
+        await expect(visibleCards).toHaveCount(0);
+        await expect(emptyState).toBeVisible();
+
+        await page.getByTestId('reset-filters').click();
+        await expect(visibleCards).toHaveCount(expectedRoleCount);
+        await expect(emptyState).toBeHidden();
+    });
+
     test('links through to a role detail page', async ({ page }) => {
         await page.goto('/');
         const firstCard = page.getByTestId('role-card').first();

@@ -15,6 +15,29 @@ export function sortByNewest(jobs: Job[]): Job[] {
 }
 
 /**
+ * Filter jobs by department and location without mutating the input.
+ *
+ * Values within each selection are alternatives; both nonempty selections
+ * must match. An empty selection does not restrict that field.
+ *
+ * @param jobs - Jobs in their desired display order.
+ * @param departments - Selected department values.
+ * @param locations - Selected location values.
+ * @returns Matching jobs in their original order.
+ */
+export function filterJobs(
+    jobs: Job[],
+    departments: string[],
+    locations: string[],
+): Job[] {
+    return jobs.filter(
+        (job) =>
+            (departments.length === 0 || departments.includes(job.department)) &&
+            (locations.length === 0 || locations.includes(job.location)),
+    );
+}
+
+/**
  * Format an ISO-8601 date as a human-readable posted date,
  * e.g. "January 5, 2027". Falls back to the raw value if unparseable.
  */
